@@ -4,6 +4,7 @@ node_modules/
 
 # Build output (regenerated via npm run build)
 dist/
+dist-firefox/
 *.zip
 *.crx
 *.xpi
