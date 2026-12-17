@@ -24,12 +24,18 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
+      - run: npm run build:firefox
+      - run: npm run lint:firefox
       - run: npm run build:worker
       - run: pnpm --dir website build
       - uses: actions/upload-artifact@v7
         with:
           name: tested-extension
           path: dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tested-firefox-extension
+          path: dist-firefox
   security:
     uses: Sagargupta16/shared-workflows/.github/workflows/security-scan.yml@main
     permissions:
