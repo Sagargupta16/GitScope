@@ -1,6 +1,6 @@
 # Firefox compatibility notes
 
-Research date: 2026-12-17. This is a source and documentation audit plus runtime QA on Firefox 162.0.1; results and remaining checks are recorded below and in [implementation-plan.md](implementation-plan.md).
+Research date: 2026-12-17. This is a source and documentation audit plus runtime QA on Firefox 162.0.1; results and remaining checks are recorded below.
 
 ## What already works
 
@@ -75,7 +75,7 @@ This classification is a judgment call that should be confirmed during AMO submi
 
 Current permissions are `storage` plus host permissions for `https://api.github.com/*`, `*://github.com/*`, and `*://gpi-auth.sg85207.workers.dev/*` (the latter two via content scripts). Firefox 127+ shows host permissions in the install prompt; Firefox 126 and earlier did not show MV3 host permissions. Normal installation should grant what the manifest requests, but users can revoke host access in `about:addons`.
 
-Initial scope: keep the manifest permissions unchanged and document how to re-enable access in `about:addons`. Optional hardening (not required for the first port): in the popup, call `permissions.contains` and offer `permissions.request` when GitHub hosts are denied. That would affect Chrome UI too and should be a separate decision.
+Initial scope: keep the manifest permissions unchanged and document how to re-enable access in `about:addons`. If a user revokes `github.com` access there, the content script is no longer injected, so the dashboard simply does not appear on profile pages; the popup and sign-in keep working (they only need the worker and `api.github.com` hosts) and show no warning about the revoked permission. This follows from the manifest and code; the toggle itself was not exercised (see QA limits below). Optional hardening (not required for the first port): in the popup, call `permissions.contains` and offer `permissions.request` when GitHub hosts are denied. That would affect Chrome UI too and should be a separate decision.
 
 ## OAuth and auth flow
 
@@ -95,7 +95,11 @@ The worker does not sniff the browser or need a per-browser `redirect_uri`, and 
 - `web-ext lint` validates the generated `dist-firefox/` directory and runs in PR CI after `npm run build:firefox`.
 - `web-ext build` packages the directory through `npm run package:firefox` into `.artifacts/firefox/` (already gitignored via `.artifacts/`).
 - `dist-firefox/` is ignored in `.gitignore`.
-- No new runtime dependencies are needed in the extension. `web-ext` 10.10.0 is an exact devDependency only; `npm install --ignore-scripts` and `npm ci --ignore-scripts` work with it locally. Verify the same in CI.
+- No new runtime or dev dependencies are added. The lint/package scripts run `npx --yes web-ext@10.10.0`, so `package-lock.json` stays unchanged and CI fetches the pinned `web-ext` on demand.
+- Keep Firefox changes to build plumbing, the generated manifest, tests, CI, and `firefox/` docs; use browser-neutral comments in shared code and leave `worker/`, `website/`, and `docs/` untouched.
+- Firefox docs live in `firefox/` because `docs/` is generated website output (`website/vite.config.ts` sets `outDir: "../docs"` with `emptyOutDir: true`) and is wiped by every website build.
+- Temporary install without `web-ext run`: `about:debugging#/runtime/this-firefox` -> **Load Temporary Add-on** -> `dist-firefox/manifest.json`.
+- AMO signing is separate from the build: `npx --yes web-ext@10.10.0 sign --channel=listed` (or `unlisted` for self-distribution) reads `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` and belongs in an opt-in workflow so the Chrome release pipeline is untouched.
 - Current `web-ext lint` result (2026-12-17, web-ext 10.10.0): 0 errors and 6 warnings. Five are pre-existing `UNSAFE_VAR_ASSIGNMENT` (`innerHTML`) warnings in the bundled `js/content.js`; one is `KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION` because `data_collection_permissions` needs Firefox for Android 142 while `strict_min_version` is 140.0 for desktop. These are accepted for the initial desktop port and should be revisited if Android support or an `innerHTML` refactor is requested.
 
 ## Real Firefox QA (2026-12-17)
@@ -126,22 +130,13 @@ Residual checks and limits:
 
 | Risk | Impact | Validation / mitigation |
 | --- | --- | --- |
-| Residual runtime QA gaps | Toolbar popup click, extension console capture, `about:addons` permission revocation, and explicit pushState/Turbo instrumentation are not automated | Core runtime QA passed on Firefox 162.0.1; finish the residual checks in [implementation-plan.md](implementation-plan.md) before AMO submission |
+| Residual runtime QA gaps | Toolbar popup click, extension console capture, `about:addons` permission revocation, and explicit pushState/Turbo instrumentation are not automated | Core runtime QA passed on Firefox 162.0.1; finish the residual checks listed in [Real Firefox QA](#real-firefox-qa-2026-12-17) before AMO submission |
 | Data-consent category rejected or disputed | AMO submission blocked or delayed | Confirm `authenticationInfo` with AMO review; keep declaration honest and explain flow in submission notes |
 | Add-on ID chosen by contributor | Upstream maintainer may not want this identity | Treat as a pre-signing decision; single constant in the manifest helper |
 | Host permission revoked or not granted | Dashboard cannot fetch or inject | Test normal install; document `about:addons` recovery; consider popup permission prompt later |
 | Firefox event page suspends the background | In-flight OAuth or API request interrupted | Test concurrent sign-in and API calls; background is designed as stateless besides the queue |
-| `web-ext` installation under `npm ci --ignore-scripts` | CI lint step fails | Verify in CI; pin a version known to work; do not add install workarounds unless needed |
+| `npx` fetch of the pinned `web-ext` in CI | CI lint step fails | Version pinned to 10.10.0; verify the lint step in CI |
 | Source review of minified bundle | Signing review delay | Keep source repository link in AMO submission; upload the source archive when requested |
-
-## Upstream PR considerations
-
-- Target repository is Sagargupta16/GitScope (MIT); upstream `main` matched local `fed7d42` on 2026-12-17. The work is intended as one focused upstream PR, not a fork-only change.
-- Keep changes to build plumbing, the generated manifest, tests, CI, and these docs. Do not touch `worker/`, `website/`, or `docs/`.
-- Use browser-neutral comments; avoid Chrome-specific wording in shared code.
-- Keep the Chrome build output and behavior equivalent where possible (the only shared change is the build script's target selection).
-- Prefer one feature PR with clean conventional commits; split into smaller PRs only if the maintainer asks. See [upstream-pr.md](upstream-pr.md) for the PR sequence, template, and pre-submit checklist.
-- The add-on ID and AMO credentials belong to the upstream maintainer; do not commit secrets.
 
 ## References
 
