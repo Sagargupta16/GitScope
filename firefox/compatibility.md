@@ -73,9 +73,9 @@ This classification is a judgment call that should be confirmed during AMO submi
 
 ### Host permissions
 
-Current permissions are `storage` plus host permissions for `https://api.github.com/*`, `*://github.com/*`, and `*://gpi-auth.sg85207.workers.dev/*` (the latter two via content scripts). Firefox 127+ shows host permissions in the install prompt; Firefox 126 and earlier did not show MV3 host permissions. Normal installation should grant what the manifest requests, but users can revoke host access in `about:addons`.
+Current permissions are `storage` plus host permissions for `https://api.github.com/*`, `*://github.com/*`, and `*://gpi-auth.sg85207.workers.dev/*` (the latter two via content scripts). Firefox 127+ shows host permissions in the install prompt for signed installs; Firefox 126 and earlier did not show MV3 host permissions. In Firefox MV3 the hosts are user-grantable: on a temporary load (`about:debugging`, Firefox 162) they appear as optional toggles in `about:addons`, off until granted.
 
-Initial scope: keep the manifest permissions unchanged and document how to re-enable access in `about:addons`. If a user revokes `github.com` access there, the content script is no longer injected, so the dashboard simply does not appear on profile pages; the popup and sign-in keep working (they only need the worker and `api.github.com` hosts) and show no warning about the revoked permission. This follows from the manifest and code; the toggle itself was not exercised (see QA limits below). Optional hardening (not required for the first port): in the popup, call `permissions.contains` and offer `permissions.request` when GitHub hosts are denied. That would affect Chrome UI too and should be a separate decision.
+Initial scope: keep the manifest permissions unchanged and document how to re-enable access in `about:addons`. Manually tested (Firefox 162, temporary load): with the `github.com` toggle off the content script is not injected, so the dashboard simply does not appear on profile pages and the popup shows no error. Firefox itself surfaces a green dot on the toolbar button ("click to authorize to read and change data"); clicking it grants access to the current site and the panel comes back. The popup and sign-in are unaffected by the `github.com` toggle (they only need the worker and `api.github.com` hosts). The built-in data-consent panel correctly lists `authenticationInfo` under required. The signed-install grant path was not exercised. Optional hardening (not required for the first port): in the popup, call `permissions.contains` and offer `permissions.request` when GitHub hosts are denied. That would affect Chrome UI too and should be a separate decision.
 
 ## OAuth and auth flow
 
@@ -121,7 +121,7 @@ Runtime checks (temporary profile with a real GitHub token; callback script also
 - Manual check in the default-release profile (user-loaded via `about:debugging`): real GitHub OAuth sign-in completed successfully.
 
 Residual checks and limits:
-- `about:addons` host-permission revocation and recovery were not exercised; WebDriver BiDi navigation to `about:addons` is blocked.
+- `about:addons` host-permission revocation and recovery were verified manually on 2026-12-22 (Firefox 162, temporary load): the three hosts show as optional toggles; with `github.com` off the panel does not render and the popup shows no error; Firefox's green-dot toolbar affordance re-grants the current site on click. WebDriver BiDi cannot open `about:addons`, so this stays a manual check.
 - The actual toolbar popup click was not automated. Popup DOM/API behavior was verified by loading `html/popup.html` in an iframe harness under a test-only `web_accessible_resources` entry; the source manifest was never changed and `dist-firefox/` was rebuilt clean afterwards.
 - Page-console capture on the profile dashboard showed no errors; extension background/content-script console output was not separately captured.
 - Real OAuth was confirmed manually; the scripted callback test used a real GitHub token placed in the callback DOM.
@@ -130,10 +130,10 @@ Residual checks and limits:
 
 | Risk | Impact | Validation / mitigation |
 | --- | --- | --- |
-| Residual runtime QA gaps | Toolbar popup click, extension console capture, `about:addons` permission revocation, and explicit pushState/Turbo instrumentation are not automated | Core runtime QA passed on Firefox 162.0.1; finish the residual checks listed in [Real Firefox QA](#real-firefox-qa-2026-12-17) before AMO submission |
+| Residual runtime QA gaps | Toolbar popup click, extension console capture, and explicit pushState/Turbo instrumentation are not automated (`about:addons` revocation was checked manually) | Core runtime QA passed on Firefox 162.0.1; finish the residual checks listed in [Real Firefox QA](#real-firefox-qa-2026-12-17) before AMO submission |
 | Data-consent category rejected or disputed | AMO submission blocked or delayed | Confirm `authenticationInfo` with AMO review; keep declaration honest and explain flow in submission notes |
 | Add-on ID chosen by contributor | Upstream maintainer may not want this identity | Treat as a pre-signing decision; single constant in the manifest helper |
-| Host permission revoked or not granted | Dashboard cannot fetch or inject | Test normal install; document `about:addons` recovery; consider popup permission prompt later |
+| Host permission revoked or not granted | Dashboard cannot fetch or inject | Temporary-load recovery verified (green-dot click-to-grant); signed-install grant path still to test; consider popup permission prompt later |
 | Firefox event page suspends the background | In-flight OAuth or API request interrupted | Test concurrent sign-in and API calls; background is designed as stateless besides the queue |
 | `npx` fetch of the pinned `web-ext` in CI | CI lint step fails | Version pinned to 10.10.0; verify the lint step in CI |
 | Source review of minified bundle | Signing review delay | Keep source repository link in AMO submission; upload the source archive when requested |
