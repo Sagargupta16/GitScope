@@ -37,6 +37,7 @@ GitScope is a Chrome extension + website that adds contribution insights to GitH
 # Extension
 npm install              # Install esbuild
 npm run build            # Build to dist/
+npm run build:firefox    # Firefox 140+ -> dist-firefox/ (see firefox/compatibility.md)
 npm run watch            # Watch mode with sourcemaps
 
 # Website

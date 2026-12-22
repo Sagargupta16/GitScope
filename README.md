@@ -71,6 +71,20 @@ Install directly from the [Chrome Web Store](https://chromewebstore.google.com/d
 4. Click **Load unpacked** and select the `dist/` folder
 5. Click the extension icon and click **"Sign in with GitHub"**
 
+### Firefox (Developer Mode, 140+)
+
+1. Build the Firefox target:
+   ```bash
+   npm run build:firefox    # Firefox -> dist-firefox/
+   npm run lint:firefox     # web-ext lint via npx (pinned web-ext 10.10.0)
+   npm run package:firefox  # zip in .artifacts/firefox/
+   ```
+2. Open `about:debugging#/runtime/this-firefox` in Firefox
+3. Click **Load Temporary Add-on** and select `dist-firefox/manifest.json`
+4. Click the extension icon and click **"Sign in with GitHub"**
+
+Firefox 140 or later is required. See [firefox/compatibility.md](firefox/compatibility.md) for manifest differences, permissions, and QA notes.
+
 ## How It Works
 
 <picture>
