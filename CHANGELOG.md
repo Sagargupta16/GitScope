@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0](https://github.com/Sagargupta16/GitScope/compare/v1.3.0...v1.4.0) (2026-12-22)
+
+
+### Features
+
+* add Firefox 140+ build target ([#72](https://github.com/Sagargupta16/GitScope/issues/72)) ([7e5482b](https://github.com/Sagargupta16/GitScope/commit/7e5482bdd2eb3ea0507b00c448f1327f11e571bc))
+
+
+### Bug Fixes
+
+* **deps:** clear open security alerts ([#75](https://github.com/Sagargupta16/GitScope/issues/75)) ([71d9148](https://github.com/Sagargupta16/GitScope/commit/71d914812e0c3cfe20248e025810eabbadefa1a2))
+
 ## [1.3.0](https://github.com/Sagargupta16/GitScope/compare/v1.2.3...v1.3.0) (2026-11-13)
 
 
