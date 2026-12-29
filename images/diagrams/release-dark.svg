@@ -23,7 +23,7 @@ nodes:
     label: Website build
     note: "tests, pnpm build"
     in: pages-wf
-    evidence: .github/workflows/pages.yml:45#pnpm build
+    evidence: .github/workflows/pages.yml:42#pnpm build
   rp:
     icon: github:git-pull-request
     label: release-please
@@ -35,18 +35,18 @@ nodes:
     label: build-and-release
     note: "tests, build, zip"
     in: release
-    evidence: [.github/workflows/release.yml:31#build-and-release, .github/workflows/release.yml:66#zip]
+    evidence: [.github/workflows/release.yml:31#build-and-release, .github/workflows/release.yml:67#zip]
   publish:
     icon: github:upload
     label: publish-to-chrome
     note: "upload, then check the store"
     in: release
-    evidence: [.github/workflows/release.yml:101#chrome-extension-upload, .github/workflows/release.yml:120#check-store-version]
+    evidence: [.github/workflows/release.yml:103#chrome-extension-upload, .github/workflows/release.yml:126#check-store-version]
   pages:
     icon: github:globe
     label: GitHub Pages
     note: serves docs/
-    evidence: .github/workflows/pages.yml:68#deploy-pages
+    evidence: .github/workflows/pages.yml:65#deploy-pages
   worker:
     icon: logos:cloudflare-workers-icon
     label: gpi-auth Worker
@@ -56,22 +56,22 @@ nodes:
     icon: github:release
     label: GitHub Release
     note: gitscope-vX.Y.Z.zip
-    evidence: .github/workflows/release.yml:75#action-gh-release
+    evidence: .github/workflows/release.yml:77#action-gh-release
   cws:
     icon: si:chromewebstore
     label: Chrome Web Store
-    evidence: .github/workflows/release.yml:101#chrome-extension-upload
+    evidence: .github/workflows/release.yml:103#chrome-extension-upload
 
 edges:
   - main -> rp: { label: every push, evidence: .github/workflows/release.yml:5#branches }
   - main -> site: { label: website/ changed, evidence: .github/workflows/pages.yml:6#paths }
   - rp -> build: { label: release PR merged, evidence: .github/workflows/release.yml:34#release_created }
   - build -> ghrelease: attach zip
-  - build -> publish: { label: same zip, evidence: .github/workflows/release.yml:91#download-artifact }
+  - build -> publish: { label: same zip, evidence: .github/workflows/release.yml:93#download-artifact }
   - publish -> cws: upload + version check
-  - build -> worker: { label: /health, evidence: .github/workflows/release.yml:63#check-production }
-  - site -> worker: { label: /health, evidence: .github/workflows/pages.yml:49#check-production }
-  - site -> pages: { label: deploy docs/, evidence: .github/workflows/pages.yml:53#upload-pages-artifact }
+  - build -> worker: { label: /health, evidence: .github/workflows/release.yml:65#check-production }
+  - site -> worker: { label: /health, evidence: .github/workflows/pages.yml:46#check-production }
+  - site -> pages: { label: deploy docs/, evidence: .github/workflows/pages.yml:50#upload-pages-artifact }
 </orrery:spec></metadata>
 <title id="release-dark-sdw-title">How GitScope ships</title>
 <desc id="release-dark-sdw-desc">How GitScope ships. 9 components in 2 groups. Connections: Push to main to release-please (every push); Push to main to Website build (website/ changed); release-please to build-and-release (release PR merged); build-and-release to GitHub Release (attach zip); build-and-release to publish-to-chrome (same zip); publish-to-chrome to Chrome Web Store (upload + version check); build-and-release to gpi-auth Worker (/health); Website build to gpi-auth Worker (/health); Website build to GitHub Pages (deploy docs/).</desc>

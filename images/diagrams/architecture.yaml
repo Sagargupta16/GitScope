@@ -24,7 +24,7 @@ nodes:
     label: GitScope website
     note: React 19 on GitHub Pages
     in: browser
-    evidence: [website/vite.config.ts:27#outDir, .github/workflows/pages.yml:68#deploy-pages]
+    evidence: [website/vite.config.ts:27#outDir, .github/workflows/pages.yml:65#deploy-pages]
   profile:
     icon: github:browser
     label: github.com profile

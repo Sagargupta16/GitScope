@@ -1,7 +1,7 @@
 // Shared Chrome Web Store access for the release checks.
 // Runs only in trusted GitHub Actions jobs. Never log credentials or token bodies.
 
-const NAMES = ["CHROME_CLIENT_ID", "CHROME_CLIENT_SECRET", "CHROME_REFRESH_TOKEN", "CHROME_EXTENSION_ID"];
+const NAMES = ["CHROME_CLIENT_ID", "CHROME_CLIENT_SECRET", "CHROME_REFRESH_TOKEN", "CHROME_PUBLISHER_ID", "CHROME_EXTENSION_ID"];
 
 export function requireCredentials() {
   for (const name of NAMES) {
@@ -29,21 +29,22 @@ export async function accessToken() {
   return token;
 }
 
-// v1.1 items.get only supports the DRAFT projection; PUBLISHED returns HTTP 400.
-// So this confirms what the store holds, not that public rollout has finished.
-export async function itemDraft(token) {
+// v2 fetchStatus reports the published revision and the last one submitted. It
+// never shows a draft, so a package uploaded but not submitted is invisible here.
+export async function itemStatus(token) {
+  const publisher = encodeURIComponent(process.env.CHROME_PUBLISHER_ID);
   const item = encodeURIComponent(process.env.CHROME_EXTENSION_ID);
-  const response = await fetch(`https://www.googleapis.com/chromewebstore/v1.1/items/${item}?projection=DRAFT`, {
-    headers: { Authorization: `Bearer ${token}`, "x-goog-api-version": "2" },
+  const response = await fetch(`https://chromewebstore.googleapis.com/v2/publishers/${publisher}/items/${item}:fetchStatus`, {
+    headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(20_000),
   });
-  if (!response.ok) throw new Error(`Chrome Web Store item access failed (HTTP ${response.status}). Check publisher access.`);
+  if (!response.ok) throw new Error(`Chrome Web Store item access failed (HTTP ${response.status}). Check the publisher ID and publisher access.`);
   return response.json();
 }
 
 // The version Chrome actually hands to users, which is the only proof a release
-// shipped. items.get reports the draft, so it stays at the uploaded version even
-// when publishing never completed. Public endpoint, no credentials.
+// shipped. fetchStatus lists a version as soon as it is submitted, before review
+// has passed. Public endpoint, no credentials.
 export async function servedVersion() {
   const id = process.env.CHROME_EXTENSION_ID;
   const query = encodeURIComponent(`id=${id}&uc`);
