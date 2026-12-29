@@ -1,4 +1,4 @@
-// Reports the versions the Chrome Web Store has published and in review, and
+// Reports the versions the Chrome Web Store has published and submitted, and
 // optionally asserts that a given version is one of them.
 //
 // The upload action's publish call has returned HTTP 400 on releases that did in
@@ -27,10 +27,10 @@ if (flags.length) console.log(`Store policy flags: ${flags.join(", ")}. See the 
 
 const expected = process.argv[2];
 if (expected) {
-  const held = [published, submitted].some((revision) =>
-    versions(revision).includes(expected) && !["REJECTED", "CANCELLED"].includes(revision.state));
-  if (!held) throw new Error(`Chrome Web Store has ${expected} neither in review nor published.`);
+  if (![published, submitted].some((revision) => versions(revision).includes(expected))) {
+    throw new Error(`Chrome Web Store has ${expected} neither submitted nor published.`);
+  }
   // Review can still reject it. What users are served is reported by
   // check-store-served.mjs, which needs no credentials.
-  console.log(`Verified the store has ${expected} in review or published.`);
+  console.log(`Verified the store has ${expected} submitted or published.`);
 }

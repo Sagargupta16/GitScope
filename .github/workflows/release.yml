@@ -96,7 +96,7 @@ jobs:
 
       # The action's publish call returned HTTP 400 on 1.2.1 and 1.2.2 even though
       # both reached the store, so its exit code cannot decide the outcome. Let it
-      # run, then ask the store what it actually holds in the next step.
+      # run, then ask the store what was submitted in the next step.
       - name: Upload to Chrome Web Store
         id: chrome-upload
         continue-on-error: true
@@ -112,7 +112,7 @@ jobs:
           publish: true
 
       # This is what makes the store step blocking: it fails unless the store has the
-      # released version in review or published, rather than trusting the upload's
+      # released version submitted or published, rather than trusting the upload's
       # status. An uploaded draft that was never submitted fails it too.
       - name: Verify the store holds this release
         id: chrome-verify
@@ -125,7 +125,7 @@ jobs:
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: node scripts/check-store-version.mjs "${TAG#v}"
 
-      # A version in review has not reached users, and 1.2.0 to 1.2.3 never did,
+      # A submitted version has not reached users, and 1.2.0 to 1.2.3 never did,
       # so report what Chrome serves too.
       # Needs no credentials, so it still answers when the token has expired.
       - name: Check what Chrome serves users
@@ -149,7 +149,7 @@ jobs:
             {
               echo "### \`${TAG}\` submitted to the Chrome Web Store"
               echo
-              echo "Upload step reported \`${UPLOAD}\`; the store was then queried directly and has this version in review or published."
+              echo "Upload step reported \`${UPLOAD}\`; the store was then queried directly and has this version submitted or published."
               echo "Chrome currently serves users \`${SERVED:-unknown}\`."
             } >> "$GITHUB_STEP_SUMMARY"
             if [ "${SERVED:-}" = "${TAG#v}" ]; then
@@ -157,20 +157,20 @@ jobs:
             else
               # Review and rollout take hours, so this cannot fail the run, but it
               # must not read as published either.
-              echo "::warning::${TAG} is submitted but users are served ${SERVED:-unknown}. If this persists, check its review in the Developer Dashboard."
-              echo "Not yet published to users. If this persists, check its review in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole)." >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::${TAG} is submitted but users are served ${SERVED:-unknown}. If this persists, check its status in the Developer Dashboard."
+              echo "Not yet published to users. If this persists, check its status in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole)." >> "$GITHUB_STEP_SUMMARY"
             fi
             exit 0
           fi
 
-          echo "::error::The Chrome Web Store does not hold ${TAG}."
+          echo "::error::${TAG} is not confirmed as submitted to the Chrome Web Store."
           {
-            echo "### Chrome Web Store does not have \`${TAG}\`"
+            echo "### \`${TAG}\` is not confirmed as submitted to the Chrome Web Store"
             echo
             echo "Release \`${TAG}\` is tagged and the zip is attached to the GitHub Release."
             echo "Upload reported \`${UPLOAD}\` and the store check reported \`${VERIFY}\`."
             echo
-            echo "Check the release credentials, then the [Developer Dashboard](https://chrome.google.com/webstore/devconsole):"
-            echo "submit the draft for review if it is \`${TAG}\`, or upload the exact release zip."
+            echo "Read the verify step's log first: it shows what the store has, or which credential to fix."
+            echo "If the credentials work, submit the draft for review from the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), or upload the exact release zip there."
           } >> "$GITHUB_STEP_SUMMARY"
           exit 1
