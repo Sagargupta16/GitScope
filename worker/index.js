@@ -61,13 +61,11 @@ async function handleLogin(url, env) {
   const web = url.pathname === "/web/login";
   const returnTo = url.searchParams.get("return_to") || "leaderboard";
   const clientState = url.searchParams.get("client_state") || "";
-  if (!ROUTES.has(returnTo) || (clientState && !/^[a-f0-9]{64}$/.test(clientState))) {
+  if (!ROUTES.has(returnTo) || ((web || clientState) && !/^[a-f0-9]{64}$/.test(clientState))) {
     return response("Invalid login request.", 400);
   }
   const state = randomState();
-  // Old website releases have no client_state and need their existing traffic scope.
-  // New clients explicitly opt into traffic; both paths receive validated OAuth state.
-  const traffic = web && (url.searchParams.get("traffic") === "1" || !clientState);
+  const traffic = web && url.searchParams.get("traffic") === "1";
   const payload = { state, web, returnTo, clientState, expires: Date.now() + MAX_AGE * 1000 };
   const githubUrl = new URL("https://github.com/login/oauth/authorize");
   githubUrl.search = new URLSearchParams({

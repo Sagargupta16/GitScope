@@ -51,12 +51,13 @@ test("matching callback returns to the requested tool and clears its cookie", as
   const target = new URL(response.headers.get("location"));
   assert.equal(target.pathname, "/GitScope/dashboard");
   assert.equal(new URLSearchParams(target.hash.slice(1)).get("state"), "a".repeat(64));
+  assert.equal(new URLSearchParams(target.hash.slice(1)).get("token"), "fixture-token");
   assert.match(response.headers.get("set-cookie"), /Max-Age=0/);
   assert.match(response.headers.get("cache-control"), /no-store/);
 });
 test("external return destinations are never accepted", async () => {
   const { worker } = setup();
-  const response = await worker.fetch(new Request("https://auth.example/web/login?return_to=https://evil.example"), env);
+  const response = await worker.fetch(new Request("https://auth.example/web/login?client_state=" + "a".repeat(64) + "&return_to=https://evil.example"), env);
   assert.equal(response.status, 400);
 });
 
@@ -76,17 +77,11 @@ test("tampered or expired cookies are rejected before a token exchange", async (
   assert.equal(exchanges(), 0);
 });
 
-test("legacy website login remains compatible until the new client is deployed", async () => {
+test("website login without a client nonce is refused", async () => {
   const { worker } = setup();
-  const login = await worker.fetch(new Request("https://auth.example/web/login"), env);
-  const target = new URL(login.headers.get("location"));
-  assert.ok(target.searchParams.get("scope").split(" ").includes("repo"));
-  const response = await worker.fetch(new Request("https://auth.example/callback?code=fake&state=" + target.searchParams.get("state"), {
-    headers: { Cookie: login.headers.get("set-cookie").split(";")[0] },
-  }), env);
-  const destination = new URL(response.headers.get("location"));
-  assert.equal(destination.pathname, "/GitScope/leaderboard");
-  assert.equal(new URLSearchParams(destination.hash.slice(1)).get("token"), "fixture-token");
+  const response = await worker.fetch(new Request("https://auth.example/web/login"), env);
+  assert.equal(response.status, 400);
+  assert.equal(response.headers.get("location"), null);
 });
 
 test("cancelled authorization returns the original client nonce without exchanging a token", async () => {
